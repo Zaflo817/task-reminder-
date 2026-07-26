@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cap — Objectifs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070F1D;
+    --panel:#0D1930;
+    --panel2:#132340;
+    --line:#1D3254;
+    --accent:#4DA3FF;
+    --accent-soft:rgba(77,163,255,.14);
+    --cyan:#7FE3FF;
+    --text:#DCE8F8;
+    --muted:#7C8DA8;
+    --warn:#FFB454;
+    --danger:#FF7A7A;
+    --ok:#5BE3A8;
+    --radius:16px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100%}
+  body{padding:20px 16px calc(118px + env(safe-area-inset-bottom));background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(77,163,255,.09), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(127,227,255,.05), transparent 60%),
+    var(--bg)}
+  .wrap{max-width:720px;margin:0 auto}
+  button{font-family:inherit}
+
+  /* ---------- Animations d'entrée ---------- */
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+  @keyframes slideIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes slideOut{to{opacity:0;transform:translateX(28px);max-height:0;padding-top:0;padding-bottom:0;margin-bottom:-10px}}
+  @keyframes fall{to{transform:translateY(105vh) rotate(var(--rot));opacity:.9}}
+  @keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(77,163,255,0)}50%{box-shadow:0 0 22px 0 rgba(77,163,255,.25)}}
+  .reveal{animation:rise .5s cubic-bezier(.2,.7,.3,1) both}
+  .reveal:nth-child(2){animation-delay:.06s}
+  .reveal:nth-child(3){animation-delay:.12s}
+  .reveal:nth-child(4){animation-delay:.18s}
+  .reveal:nth-child(5){animation-delay:.24s}
+  .reveal:nth-child(6){animation-delay:.3s}
+
+  /* ---------- Header ---------- */
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.55rem;letter-spacing:.5px}
+  .brand .dot{color:var(--accent)}
+  .today{color:var(--muted);font-size:.83rem}
+
+  /* ---------- Tabs ---------- */
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 8px;
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:var(--radius);cursor:pointer;font-weight:600;font-size:.93rem;transition:.18s}
+  .tab.active{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+  .tab:active{transform:scale(.97)}
+  .tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .tab .mini{width:26px;height:26px;flex:none}
+  .tab .mini circle{fill:none;stroke-width:3.4}
+  .tab .mini .bgc{stroke:var(--panel2)}
+  .tab .mini .fgc{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+  .tab .lbl{text-align:left;line-height:1.15}
+  .tab .lbl small{display:block;font-weight:400;font-size:.68rem;color:var(--muted)}
+
+  /* ---------- Tempo (signature) ---------- */
+  .tempo{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;margin-bottom:14px;display:flex;gap:18px;align-items:center}
+  .tempo::after{content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(120deg,transparent 30%,rgba(127,227,255,.05) 50%,transparent 70%);
+    transform:translateX(-100%);animation:sheen 5s ease-in-out infinite}
+  @keyframes sheen{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
+  .gauge{flex:none;width:112px;height:112px;position:relative}
+  .gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .gauge circle{fill:none;stroke-linecap:round}
+  .g-track{stroke:var(--panel2);stroke-width:8}
+  .g-time{stroke:#3A5E93;stroke-width:6;transition:stroke-dashoffset .7s cubic-bezier(.3,.7,.3,1)}
+  .g-done{stroke:url(#grad);stroke-width:8;transition:stroke-dashoffset .7s cubic-bezier(.3,.7,.3,1);
+    filter:drop-shadow(0 0 6px rgba(77,163,255,.45))}
+  .gauge .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .gauge .pct{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}
+  .gauge .pct small{font-size:.75rem;color:var(--muted);font-weight:500}
+  .tempo-info{flex:1;min-width:0}
+  .verdict{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.12rem;margin-bottom:6px}
+  .verdict.ahead{color:var(--ok)}.verdict.ontrack{color:var(--accent)}
+  .verdict.behind{color:var(--warn)}.verdict.none{color:var(--muted)}
+  .tempo-line{font-size:.83rem;color:var(--muted);line-height:1.6}
+  .tempo-line b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:14px;margin-top:8px;font-size:.72rem;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:5px;vertical-align:-1px}
+  .legend .l1 i{background:linear-gradient(90deg,var(--accent),var(--cyan))}
+  .legend .l2 i{background:#3A5E93}
+
+  /* ---------- Focus du jour ---------- */
+  .focus-card{background:linear-gradient(135deg,rgba(77,163,255,.12),rgba(127,227,255,.05));
+    border:1px solid var(--accent);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;
+    display:flex;align-items:center;gap:12px;animation:rise .5s both, glowPulse 3.5s ease-in-out infinite}
+  .focus-card .tag{flex:none;font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+    color:var(--cyan);writing-mode:initial}
+  .focus-card .ttl{flex:1;font-weight:600;font-size:.95rem;line-height:1.35}
+  .focus-card .ttl.striked{text-decoration:line-through;color:var(--muted)}
+  .focus-card .icon-btn{flex:none}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.8rem;color:var(--muted)}
+  .toggle{display:flex;align-items:center;gap:8px;cursor:pointer;background:none;border:none;color:var(--muted);font-size:.8rem;padding:4px}
+  .toggle .sw{width:32px;height:18px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);position:relative;transition:.2s}
+  .toggle .sw::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:99px;background:var(--muted);transition:.2s}
+  .toggle.on .sw{background:var(--accent-soft);border-color:var(--accent)}
+  .toggle.on .sw::after{left:16px;background:var(--accent)}
+
+  /* ---------- Goals ---------- */
+  .goals{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+  .goal{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;
+    animation:slideIn .35s cubic-bezier(.2,.7,.3,1) both;overflow:hidden}
+  .goal.leaving{animation:slideOut .28s ease forwards}
+  .goal.done-card{opacity:.55}
+  .goal-row{display:flex;align-items:flex-start;gap:12px}
+  .check{flex:none;width:23px;height:23px;margin-top:1px;border-radius:8px;border:2px solid var(--line);
+    background:transparent;cursor:pointer;display:grid;place-items:center;transition:.18s;padding:0}
+  .check.on{background:var(--accent);border-color:var(--accent);animation:pop .3s ease}
+  .check svg{width:13px;height:13px;stroke:#04101F;stroke-width:3;fill:none;opacity:0;transition:.15s}
+  .check.on svg{opacity:1}
+  .goal-main{flex:1;min-width:0}
+  .goal-title{font-weight:500;line-height:1.35;word-wrap:break-word;transition:color .2s}
+  .goal-title.striked{text-decoration:line-through;color:var(--muted)}
+  .edit-input{width:100%;background:var(--panel2);border:1px solid var(--accent);border-radius:8px;
+    color:var(--text);font:inherit;font-weight:500;padding:5px 8px}
+  .goal-meta{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}
+  .chip{font-size:.68rem;font-weight:600;padding:3px 9px;border-radius:99px;letter-spacing:.3px}
+  .chip.p-haute{background:rgba(255,180,84,.15);color:var(--warn)}
+  .chip.p-moyenne{background:var(--accent-soft);color:var(--accent)}
+  .chip.p-basse{background:rgba(124,141,168,.15);color:var(--muted)}
+  .chip.carried{background:rgba(127,227,255,.12);color:var(--cyan)}
+  .chip.dl{background:var(--panel2);color:var(--muted)}
+  .chip.dl.soon{background:rgba(255,180,84,.15);color:var(--warn)}
+  .chip.dl.late{background:rgba(255,122,122,.15);color:var(--danger)}
+  .subcount{font-size:.72rem;color:var(--muted)}
+  .goal-actions{display:flex;gap:2px;flex:none}
+  .icon-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px;
+    font-size:.82rem;transition:.15s;line-height:1}
+  .icon-btn:hover{color:var(--text);background:var(--panel2)}
+  .icon-btn:active{transform:scale(.88)}
+  .icon-btn.danger:hover{color:var(--danger)}
+  .icon-btn.star.on{color:var(--cyan)}
+
+  .subs{margin-top:12px;margin-left:35px;display:flex;flex-direction:column;gap:7px;border-left:2px solid var(--line);padding-left:12px}
+  .sub{display:flex;align-items:center;gap:9px;font-size:.88rem;animation:slideIn .3s both}
+  .sub .check{width:17px;height:17px;border-radius:5px;margin-top:0}
+  .sub .check svg{width:10px;height:10px}
+  .sub span.striked{text-decoration:line-through;color:var(--muted)}
+  .subbar{margin-top:10px;margin-left:35px;height:4px;border-radius:99px;background:var(--panel2);overflow:hidden}
+  .subbar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:99px;transition:width .35s ease}
+
+  .empty{text-align:center;color:var(--muted);padding:36px 20px;border:1px dashed var(--line);border-radius:var(--radius);font-size:.9rem;line-height:1.7;animation:rise .5s both}
+
+  /* ---------- Coach IA ---------- */
+  .coach{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .coach-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .coach-head h2, .history h2{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:700}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:11px;
+    font-size:.85rem;font-weight:600;padding:9px 15px;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:var(--accent)}
+  .btn:active{transform:scale(.96)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .coach-out{margin-top:12px;font-size:.9rem;line-height:1.65;white-space:pre-wrap;display:none}
+  .coach-out.show{display:block;border-top:1px solid var(--line);padding-top:12px;animation:rise .4s both}
+  .thinking{display:inline-block}
+  .thinking::after{content:'';animation:dots 1.2s steps(4) infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+
+  /* ---------- Historique ---------- */
+  .history{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .history h2{margin-bottom:12px}
+  .hist-list{display:flex;flex-direction:column;gap:9px}
+  .hist-item{display:flex;align-items:center;gap:12px;font-size:.84rem}
+  .hist-key{color:var(--muted);flex:none;width:104px}
+  .hist-bar{flex:1;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
+  .hist-bar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:99px;transition:width .8s cubic-bezier(.2,.7,.3,1)}
+  .hist-pct{flex:none;width:60px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .streak{margin-top:12px;font-size:.82rem;color:var(--cyan)}
+  .hist-empty{color:var(--muted);font-size:.85rem}
+  .alltime{margin-top:10px;font-size:.78rem;color:var(--muted)}
+  .alltime b{color:var(--text)}
+
+  /* ---------- Composer (barre d'ajout fixe) ---------- */
+  .composer{position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(9,17,32,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .composer form{max-width:720px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+  .composer input[type=text]{flex:1 1 100%;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;color:var(--text);font:inherit;padding:12px 14px;transition:border-color .2s}
+  .composer input[type=text]:focus{border-color:var(--accent)}
+  .composer input::placeholder{color:var(--muted)}
+  .composer select,.composer input[type=date]{flex:1;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;color:var(--text);font:inherit;font-size:.85rem;padding:9px 10px;cursor:pointer;min-width:0;color-scheme:dark}
+  .composer input[type=date]{color:var(--muted)}
+  .composer button{flex:0 0 auto;background:var(--accent);border:none;border-radius:12px;color:#04101F;
+    font-weight:700;font-size:.9rem;padding:0 20px;cursor:pointer;transition:.15s}
+  .composer button:hover{filter:brightness(1.12)}
+  .composer button:active{transform:scale(.95)}
+  @media (min-width:560px){
+    .composer input[type=text]{flex:2 1 auto}
+    .composer select,.composer input[type=date]{flex:0 1 130px}
+  }
+
+  /* ---------- Confetti & toast ---------- */
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden}
+  #confetti i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;opacity:.95;
+    animation:fall var(--dur) cubic-bezier(.3,.4,.6,1) forwards}
+  .status{position:fixed;bottom:calc(126px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:8px 18px;
+    font-size:.82rem;color:var(--text);opacity:0;pointer-events:none;transition:opacity .3s;z-index:60;white-space:nowrap}
+  .status.show{opacity:1}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="reveal">
+    <div class="brand">Cap<span class="dot">.</span></div>
+    <div class="today" id="today"></div>
+  </header>
+
+  <div class="tabs reveal" role="tablist">
+    <button class="tab active" id="tab-week" role="tab" aria-selected="true">
+      <svg class="mini" viewBox="0 0 26 26"><circle class="bgc" cx="13" cy="13" r="10.5"/><circle class="fgc" id="mini-week" cx="13" cy="13" r="10.5" transform="rotate(-90 13 13)"/></svg>
+      <span class="lbl">Semaine <small id="week-label"></small></span>
+    </button>
+    <button class="tab" id="tab-month" role="tab" aria-selected="false">
+      <svg class="mini" viewBox="0 0 26 26"><circle class="bgc" cx="13" cy="13" r="10.5"/><circle class="fgc" id="mini-month" cx="13" cy="13" r="10.5" transform="rotate(-90 13 13)"/></svg>
+      <span class="lbl">Mois <small id="month-label"></small></span>
+    </button>
+  </div>
+
+  <section class="tempo reveal" aria-label="Rythme">
+    <div class="gauge">
+      <svg viewBox="0 0 112 112">
+        <defs>
+          <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#4DA3FF"/><stop offset="100%" stop-color="#7FE3FF"/>
+          </linearGradient>
+        </defs>
+        <circle class="g-track" cx="56" cy="56" r="48"/>
+        <circle class="g-time" id="g-time" cx="56" cy="56" r="38"/>
+        <circle class="g-done" id="g-done" cx="56" cy="56" r="48"/>
+      </svg>
+      <div class="center"><div class="pct"><span id="done-num">0</span>%<br><small>complétés</small></div></div>
+    </div>
+    <div class="tempo-info">
+      <div class="verdict none" id="verdict">—</div>
+      <div class="tempo-line" id="tempo-line"></div>
+      <div class="legend">
+        <span class="l1"><i></i>Objectifs</span>
+        <span class="l2"><i></i>Temps écoulé (<span id="time-num">0</span>%)</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="focus-slot"></div>
+
+  <div class="toolbar reveal">
+    <span id="count-line"></span>
+    <button class="toggle" id="hide-toggle" aria-pressed="false">Masquer les faits <span class="sw"></span></button>
+  </div>
+
+  <div class="goals" id="goals"></div>
+
+  <section class="coach reveal">
+    <div class="coach-head">
+      <h2>Coach IA</h2>
+      <button class="btn" id="coach-btn">Analyser ma période</button>
+    </div>
+    <div class="coach-out" id="coach-out"></div>
+  </section>
+
+  <section class="history reveal">
+    <h2>Historique</h2>
+    <div class="hist-list" id="hist-list"></div>
+    <div class="streak" id="streak"></div>
+    <div class="alltime" id="alltime"></div>
+  </section>
+
+</div>
+
+<div class="composer">
+  <form id="add-form">
+    <input type="text" id="add-input" placeholder="Nouvel objectif…" maxlength="140" autocomplete="off">
+    <select id="add-prio" aria-label="Priorité">
+      <option value="haute">🔥 Haute</option>
+      <option value="moyenne" selected>Moyenne</option>
+      <option value="basse">Basse</option>
+    </select>
+    <input type="date" id="add-date" aria-label="Échéance (optionnel)">
+    <button type="submit">＋</button>
+  </form>
+</div>
+
+<div id="confetti"></div>
+<div class="status" id="status"></div>
+
+<script>
+(function(){
+'use strict';
+
+const KEY = 'cap-state-v2';
+const CHECK_SVG = '<svg viewBox="0 0 16 16"><path d="M2.5 8.5 6 12l7.5-8"/></svg>';
+const PRIO_ORDER = {haute:0, moyenne:1, basse:2};
+const PRIO_LABEL = {haute:'Haute', moyenne:'Moyenne', basse:'Basse'};
+const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const DAYS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const C_OUT = 2 * Math.PI * 48;   // jauge : cercle objectifs
+const C_IN  = 2 * Math.PI * 38;   // jauge : cercle temps
+const C_MINI = 2 * Math.PI * 10.5;
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let state = null;
+let view = 'week';
+let hideDone = false;
+let editingId = null;
+let lastDonePct = {week:0, month:0};
+
+/* ---------- Dates & périodes ---------- */
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(),0,1));
+  return {year: t.getUTCFullYear(), week: Math.ceil((((t - yearStart)/86400000)+1)/7)};
+}
+function weekKey(d){ const w = isoWeek(d); return w.year + '-S' + String(w.week).padStart(2,'0'); }
+function monthKey(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+function dayKey(d){ return d.toISOString().slice(0,10); }
+
+function periodBounds(type, d){
+  if(type === 'week'){
+    const day = (d.getDay() || 7) - 1;
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day);
+    return {start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7)};
+  }
+  return {start: new Date(d.getFullYear(), d.getMonth(), 1), end: new Date(d.getFullYear(), d.getMonth()+1, 1)};
+}
+function daysLeft(type, d){
+  return Math.max(0, Math.ceil((periodBounds(type, d).end - d) / 86400000));
+}
+function deadlineInfo(dl){
+  if(!dl) return null;
+  const end = new Date(dl + 'T23:59:59');
+  const diff = Math.ceil((end - new Date()) / 86400000) - 1;
+  if(diff < 0) return {label:'En retard', cls:'late'};
+  if(diff === 0) return {label:"Aujourd'hui", cls:'soon'};
+  if(diff <= 2) return {label:'J-' + diff, cls:'soon'};
+  return {label:'J-' + diff, cls:''};
+}
+
+/* ---------- État ---------- */
+function freshState(){
+  const now = new Date();
+  return {
+    week: {key: weekKey(now), goals: []},
+    month: {key: monthKey(now), goals: []},
+    archives: [],
+    focus: {date: dayKey(now), id: null},
+    totalDone: 0
+  };
+}
+function migrate(){
+  if(!state.focus) state.focus = {date: dayKey(new Date()), id: null};
+  if(typeof state.totalDone !== 'number') state.totalDone = 0;
+  if(state.focus.date !== dayKey(new Date())){ state.focus = {date: dayKey(new Date()), id: null}; }
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function pct(goals){
+  if(!goals.length) return 0;
+  return Math.round(100 * goals.filter(g => g.done).length / goals.length);
+}
+
+function rollover(){
+  const now = new Date();
+  let changed = false;
+  [['week', weekKey(now)], ['month', monthKey(now)]].forEach(([type, currentKey]) => {
+    const p = state[type];
+    if(p.key !== currentKey){
+      if(p.goals.length){
+        state.archives.unshift({
+          type, key: p.key,
+          total: p.goals.length,
+          done: p.goals.filter(g => g.done).length,
+          pct: pct(p.goals)
+        });
+        state.archives = state.archives.slice(0, 24);
+      }
+      const carried = p.goals.filter(g => !g.done)
+        .map(g => ({...g, carried:true, deadline:g.deadline, subs:(g.subs||[]).map(s=>({...s}))}));
+      state[type] = {key: currentKey, goals: carried};
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+/* ---------- Stockage ---------- */
+async function load(){
+  try{
+    const r = await window.storage.get(KEY);
+    if(r && r.value) state = JSON.parse(r.value);
+  }catch(e){ /* premier lancement */ }
+  if(!state) state = freshState();
+  migrate();
+  if(rollover()) save();
+  lastDonePct.week = pct(state.week.goals);
+  lastDonePct.month = pct(state.month.goals);
+}
+async function save(){
+  try{ await window.storage.set(KEY, JSON.stringify(state)); }
+  catch(e){ toast('Sauvegarde impossible — réessaie'); }
+}
+
+/* ---------- Utilitaires rendu ---------- */
+const $ = id => document.getElementById(id);
+
+function tween(el, to, suffix){
+  const from = parseInt(el.textContent, 10) || 0;
+  if(REDUCED || from === to){ el.textContent = to; return; }
+  const t0 = performance.now(), dur = 550;
+  function step(t){
+    const k = Math.min(1, (t - t0)/dur);
+    el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1-k, 3)));
+    if(k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function setRing(el, circ, p){
+  el.style.strokeDasharray = circ;
+  el.style.strokeDashoffset = circ * (1 - Math.min(100,p)/100);
+}
+
+/* ---------- Rendu ---------- */
+function renderHeader(){
+  const now = new Date();
+  $('today').textContent = DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()] + ' ' + now.getFullYear();
+  $('week-label').textContent = state.week.key.replace('-', ' · ');
+  $('month-label').textContent = MONTHS[now.getMonth()] + ' ' + now.getFullYear();
+  setRing($('mini-week'), C_MINI, pct(state.week.goals));
+  setRing($('mini-month'), C_MINI, pct(state.month.goals));
+}
+
+function renderTempo(){
+  const now = new Date();
+  const {start, end} = periodBounds(view, now);
+  const timeP = Math.min(100, Math.round(100 * (now - start) / (end - start)));
+  const goals = state[view].goals;
+  const doneP = pct(goals);
+
+  setRing($('g-done'), C_OUT, doneP);
+  setRing($('g-time'), C_IN, timeP);
+  tween($('done-num'), doneP);
+  tween($('time-num'), timeP);
+
+  const v = $('verdict');
+  v.className = 'verdict';
+  if(!goals.length){ v.classList.add('none'); v.textContent = '—'; }
+  else if(doneP >= 100){ v.classList.add('ahead'); v.textContent = 'Période bouclée 🎉'; }
+  else if(doneP >= timeP){ v.classList.add('ahead'); v.textContent = 'En avance'; }
+  else if(timeP - doneP <= 15){ v.classList.add('ontrack'); v.textContent = 'Dans le rythme'; }
+  else { v.classList.add('behind'); v.textContent = 'En retard'; }
+
+  const dl = daysLeft(view, now);
+  const remaining = goals.filter(g => !g.done).length;
+  $('tempo-line').innerHTML = remaining
+    ? 'Il reste <b>' + dl + ' jour' + (dl>1?'s':'') + '</b> pour <b>' + remaining + '</b> objectif' + (remaining>1?'s':'') + '.'
+    : (goals.length ? 'Tout est fait. Il reste <b>' + dl + ' jour' + (dl>1?'s':'') + '</b> — vise plus haut ?' :
+       'Ajoute tes objectifs pour lancer le suivi.');
+}
+
+function renderFocus(){
+  const slot = $('focus-slot');
+  slot.innerHTML = '';
+  if(!state.focus.id) return;
+  const g = state[view].goals.find(x => x.id === state.focus.id);
+  if(!g) return;
+  const card = document.createElement('div');
+  card.className = 'focus-card';
+  card.innerHTML = '<span class="tag">🎯 Focus du jour</span><span class="ttl' + (g.done?' striked':'') + '"></span>' +
+    '<button class="icon-btn" title="Retirer le focus">✕</button>';
+  card.querySelector('.ttl').textContent = g.title;
+  card.querySelector('.icon-btn').addEventListener('click', () => { state.focus.id = null; save(); render(); });
+  slot.appendChild(card);
+}
+
+function goalCard(g){
+  const card = document.createElement('div');
+  card.className = 'goal' + (g.done ? ' done-card' : '');
+  card.dataset.id = g.id;
+
+  const subs = g.subs || [];
+  const subDone = subs.filter(s => s.done).length;
+  const dl = deadlineInfo(g.done ? null : g.deadline);
+  const isFocus = state.focus.id === g.id;
+
+  card.innerHTML =
+    '<div class="goal-row">' +
+      '<button class="check' + (g.done?' on':'') + '" aria-label="' + (g.done?'Décocher':'Cocher') + '">' + CHECK_SVG + '</button>' +
+      '<div class="goal-main">' +
+        '<div class="goal-title' + (g.done?' striked':'') + '"></div>' +
+        '<div class="goal-meta">' +
+          '<span class="chip p-' + g.prio + '">' + PRIO_LABEL[g.prio] + '</span>' +
+          (dl ? '<span class="chip dl ' + dl.cls + '">⏳ ' + dl.label + '</span>' : '') +
+          (g.carried ? '<span class="chip carried">Reporté</span>' : '') +
+          (subs.length ? '<span class="subcount">' + subDone + '/' + subs.length + ' étapes</span>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="goal-actions">' +
+        (!g.done ? '<button class="icon-btn star' + (isFocus?' on':'') + '" title="Focus du jour">' + (isFocus?'★':'☆') + '</button>' : '') +
+        (!g.done ? '<button class="icon-btn edit-btn" title="Modifier">✎</button>' : '') +
+        (!g.done && !subs.length ? '<button class="icon-btn split-btn" title="Découper en étapes avec l\'IA">✂</button>' : '') +
+        '<button class="icon-btn danger del-btn" title="Supprimer">✕</button>' +
+      '</div>' +
+    '</div>';
+
+  const titleEl = card.querySelector('.goal-title');
+  titleEl.textContent = g.title;
+
+  card.querySelector('.check').addEventListener('click', () => {
+    g.done = !g.done;
+    if(g.done){
+      if(g.subs) g.subs.forEach(s => s.done = true);
+      state.totalDone++;
+    } else if(state.totalDone > 0) state.totalDone--;
+    save(); render(); maybeCelebrate();
+  });
+
+  card.querySelector('.del-btn').addEventListener('click', () => {
+    card.classList.add('leaving');
+    setTimeout(() => {
+      state[view].goals = state[view].goals.filter(x => x.id !== g.id);
+      if(state.focus.id === g.id) state.focus.id = null;
+      save(); render();
+    }, REDUCED ? 0 : 260);
+  });
+
+  const star = card.querySelector('.star');
+  if(star) star.addEventListener('click', () => {
+    state.focus.id = isFocus ? null : g.id;
+    save(); render();
+  });
+
+  const editBtn = card.querySelector('.edit-btn');
+  if(editBtn) editBtn.addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.className = 'edit-input';
+    input.value = g.title;
+    input.maxLength = 140;
+    titleEl.replaceWith(input);
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    const commit = () => {
+      const v = input.value.trim();
+      if(v) g.title = v;
+      save(); render();
+    };
+    input.addEventListener('keydown', e => {
+      if(e.key === 'Enter') commit();
+      if(e.key === 'Escape') render();
+    });
+    input.addEventListener('blur', commit);
+  });
+
+  const splitBtn = card.querySelector('.split-btn');
+  if(splitBtn) splitBtn.addEventListener('click', () => splitGoal(g, splitBtn));
+
+  if(subs.length){
+    const bar = document.createElement('div');
+    bar.className = 'subbar';
+    bar.innerHTML = '<span style="width:' + (subs.length ? Math.round(100*subDone/subs.length) : 0) + '%"></span>';
+    card.appendChild(bar);
+
+    const list = document.createElement('div');
+    list.className = 'subs';
+    subs.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'sub';
+      row.innerHTML = '<button class="check' + (s.done?' on':'') + '" aria-label="Étape">' + CHECK_SVG + '</button><span class="' + (s.done?'striked':'') + '"></span>';
+      row.querySelector('span').textContent = s.title;
+      row.querySelector('.check').addEventListener('click', () => {
+        s.done = !s.done;
+        if(subs.every(x => x.done)){ if(!g.done){ g.done = true; state.totalDone++; } }
+        else if(g.done){ g.done = false; if(state.totalDone > 0) state.totalDone--; }
+        save(); render(); maybeCelebrate();
+      });
+      list.appendChild(row);
+    });
+    card.appendChild(list);
+  }
+  return card;
+}
+
+function renderGoals(){
+  const box = $('goals');
+  box.innerHTML = '';
+  let goals = [...state[view].goals];
+  const total = goals.length;
+  const doneCt = goals.filter(g => g.done).length;
+  $('count-line').textContent = total ? doneCt + '/' + total + ' objectif' + (total>1?'s':'') : '';
+
+  if(hideDone) goals = goals.filter(g => !g.done);
+
+  goals.sort((a,b) =>
+    (a.done - b.done) ||
+    ((state.focus.id === b.id) - (state.focus.id === a.id)) ||
+    (PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]) ||
+    ((a.deadline || '9999') > (b.deadline || '9999') ? 1 : -1)
+  );
+
+  if(!goals.length){
+    box.innerHTML = '<div class="empty">' + (total
+      ? 'Tous tes objectifs visibles sont faits ✔'
+      : 'Aucun objectif pour cette ' + (view==='week'?'semaine':'période') + '.<br>Ajoute-en un avec la barre en bas.') + '</div>';
+    return;
+  }
+  goals.forEach((g, i) => {
+    const card = goalCard(g);
+    card.style.animationDelay = REDUCED ? '0s' : (Math.min(i, 8) * 0.04) + 's';
+    box.appendChild(card);
+  });
+}
+
+function histLabel(a){
+  if(a.type === 'week') return a.key.replace('-', ' · ');
+  const [y,m] = a.key.split('-');
+  return MONTHS[parseInt(m,10)-1] + ' ' + y;
+}
+
+function renderHistory(){
+  const list = $('hist-list');
+  list.innerHTML = '';
+  const items = state.archives.filter(a => a.type === view).slice(0, 8);
+  if(!items.length){
+    list.innerHTML = '<div class="hist-empty">Rien pour l\'instant — l\'historique se remplit à la fin de chaque ' + (view==='week'?'semaine':'mois') + '.</div>';
+  } else {
+    items.forEach(a => {
+      const row = document.createElement('div');
+      row.className = 'hist-item';
+      row.innerHTML =
+        '<span class="hist-key">' + histLabel(a) + '</span>' +
+        '<div class="hist-bar"><span style="width:' + a.pct + '%"></span></div>' +
+        '<span class="hist-pct">' + a.pct + ' %</span>';
+      list.appendChild(row);
+    });
+  }
+  let streak = 0;
+  for(const a of state.archives.filter(a => a.type === view)){
+    if(a.pct >= 70) streak++; else break;
+  }
+  $('streak').textContent = streak >= 2
+    ? '🔥 Série en cours : ' + streak + ' ' + (view==='week'?'semaines':'mois') + ' consécutifs à 70 % ou plus'
+    : '';
+  $('alltime').innerHTML = state.totalDone > 0
+    ? '<b>' + state.totalDone + '</b> objectif' + (state.totalDone>1?'s':'') + ' accompli' + (state.totalDone>1?'s':'') + ' au total depuis le début'
+    : '';
+}
+
+function render(){
+  renderHeader();
+  renderTempo();
+  renderFocus();
+  renderGoals();
+  renderHistory();
+}
+
+/* ---------- Confetti ---------- */
+function maybeCelebrate(){
+  const p = pct(state[view].goals);
+  if(p === 100 && lastDonePct[view] < 100 && state[view].goals.length) confetti();
+  lastDonePct[view] = p;
+}
+function confetti(){
+  if(REDUCED) return;
+  const box = $('confetti');
+  const colors = ['#4DA3FF','#7FE3FF','#5BE3A8','#FFFFFF','#3A5E93'];
+  for(let i = 0; i < 46; i++){
+    const el = document.createElement('i');
+    el.style.left = (Math.random()*100) + 'vw';
+    el.style.background = colors[i % colors.length];
+    el.style.setProperty('--dur', (1.7 + Math.random()*1.1) + 's');
+    el.style.setProperty('--rot', (Math.random()*720 - 360) + 'deg');
+    el.style.animationDelay = (Math.random()*0.4) + 's';
+    box.appendChild(el);
+  }
+  setTimeout(() => { box.innerHTML = ''; }, 3400);
+}
+
+/* ---------- IA ---------- */
+async function askClaude(prompt, maxTokens){
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens || 1000,
+      messages: [{role:'user', content: prompt}]
+    })
+  });
+  const data = await res.json();
+  return (data.content || []).filter(b => b.type==='text').map(b => b.text).join('\n');
+}
+
+async function splitGoal(goal, btn){
+  btn.disabled = true; btn.textContent = '…';
+  try{
+    const raw = await askClaude(
+      'Découpe cet objectif en 3 à 5 étapes concrètes et actionnables, en français, chacune en moins de 10 mots.\n' +
+      'Objectif : "' + goal.title + '"\n' +
+      'Réponds UNIQUEMENT avec un tableau JSON de chaînes de caractères, sans aucun texte autour, sans backticks.',
+      400
+    );
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const arr = JSON.parse(clean);
+    if(Array.isArray(arr) && arr.length){
+      goal.subs = arr.slice(0,5).map(t => ({id: uid(), title: String(t), done:false}));
+      save(); render();
+      toast('Découpé en ' + goal.subs.length + ' étapes ✂');
+    } else throw new Error('format');
+  }catch(e){
+    toast('Découpage impossible — réessaie');
+    btn.disabled = false; btn.textContent = '✂';
+  }
+}
+
+async function coach(){
+  const btn = $('coach-btn');
+  const out = $('coach-out');
+  btn.disabled = true; btn.textContent = 'Analyse en cours…';
+  out.classList.add('show');
+  out.innerHTML = '<span class="thinking">Le coach réfléchit</span>';
+  try{
+    const now = new Date();
+    const goals = state[view].goals;
+    const hist = state.archives.filter(a => a.type === view).slice(0,6)
+      .map(a => histLabel(a) + ' : ' + a.pct + ' % (' + a.done + '/' + a.total + ')').join('\n') || 'aucun';
+    const {start, end} = periodBounds(view, now);
+    const timeP = Math.min(100, Math.round(100*(now - start)/(end - start)));
+    const focusGoal = goals.find(g => g.id === state.focus.id);
+    const goalsTxt = goals.map(g => '- [' + (g.done?'x':' ') + '] (' + g.prio +
+      (g.carried?', reporté':'') + (g.deadline?', échéance '+g.deadline:'') + ') ' + g.title +
+      ((g.subs&&g.subs.length) ? ' — étapes : ' + g.subs.filter(s=>s.done).length + '/' + g.subs.length : '')
+    ).join('\n') || 'aucun objectif';
+
+    const txt = await askClaude(
+      'Tu es un coach de productivité direct et concret. Analyse la situation et réponds en français, en 4 points courts maximum (pas de titre, pas d\'intro) :\n' +
+      '1) la priorité n°1 à attaquer maintenant (tiens compte des échéances), 2) un constat honnête sur le rythme, 3) un conseil sur la charge (trop / pas assez / bien calibrée), 4) si pertinent, un pattern visible dans l\'historique.\n\n' +
+      'Période : ' + (view==='week'?'semaine':'mois') + ' — ' + timeP + ' % du temps écoulé, ' + daysLeft(view, now) + ' jours restants.\n' +
+      (focusGoal ? 'Focus du jour choisi par l\'utilisateur : ' + focusGoal.title + '\n' : '') +
+      'Objectifs actuels :\n' + goalsTxt + '\n\n' +
+      'Historique des périodes précédentes :\n' + hist,
+      600
+    );
+    out.textContent = txt.trim();
+  }catch(e){
+    out.textContent = 'Analyse impossible pour le moment. Réessaie dans un instant.';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Analyser ma période';
+  }
+}
+
+/* ---------- UI ---------- */
+function toast(msg){
+  const s = $('status');
+  s.textContent = msg;
+  s.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => s.classList.remove('show'), 2600);
+}
+
+function setView(v){
+  view = v;
+  $('tab-week').classList.toggle('active', v==='week');
+  $('tab-month').classList.toggle('active', v==='month');
+  $('tab-week').setAttribute('aria-selected', v==='week');
+  $('tab-month').setAttribute('aria-selected', v==='month');
+  $('coach-out').classList.remove('show');
+  lastDonePct[v] = pct(state[v].goals);
+  render();
+}
+
+$('tab-week').addEventListener('click', () => setView('week'));
+$('tab-month').addEventListener('click', () => setView('month'));
+$('coach-btn').addEventListener('click', coach);
+
+$('hide-toggle').addEventListener('click', () => {
+  hideDone = !hideDone;
+  const t = $('hide-toggle');
+  t.classList.toggle('on', hideDone);
+  t.setAttribute('aria-pressed', hideDone);
+  renderGoals();
+});
+
+$('add-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = $('add-input');
+  const title = input.value.trim();
+  if(!title) return;
+  const date = $('add-date').value || null;
+  state[view].goals.push({id: uid(), title, prio: $('add-prio').value, done:false, subs:[], carried:false, deadline:date});
+  input.value = '';
+  $('add-date').value = '';
+  input.focus();
+  save(); render();
+});
+
+/* Empêcher une échéance dans le passé */
+(function(){
+  const d = new Date();
+  $('add-date').min = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+})();
+
+/* ---------- Démarrage ---------- */
+load().then(render);
+})();
+</script>
+</body>
+</html>
