@@ -30,7 +30,7 @@
   html,body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100%;
     touch-action:manipulation;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none}
   input,textarea{user-select:text;-webkit-user-select:text}
-  body{padding:20px 16px calc(30px + env(safe-area-inset-bottom));background:
+  body{padding:calc(22px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));background:
     radial-gradient(1200px 600px at 80% -10%, rgba(77,163,255,.09), transparent 60%),
     radial-gradient(900px 500px at -10% 110%, rgba(127,227,255,.05), transparent 60%),
     var(--bg)}
@@ -48,6 +48,23 @@
   @keyframes slideOut{to{opacity:0;transform:translateX(28px);max-height:0;padding-top:0;padding-bottom:0;margin-bottom:-10px}}
   @keyframes fall{to{transform:translateY(105vh) rotate(var(--rot));opacity:.9}}
   .reveal{animation:rise .5s cubic-bezier(.2,.7,.3,1) both}
+  .view-anim{animation:rise .4s cubic-bezier(.2,.7,.3,1) both}
+
+  /* Orbes lumineux flottant en fond */
+  .orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.32;pointer-events:none;z-index:-1}
+  .orb1{width:340px;height:340px;background:#1B4C8C;top:-120px;right:-100px;animation:drift1 16s ease-in-out infinite alternate}
+  .orb2{width:280px;height:280px;background:#123B6B;bottom:-100px;left:-120px;animation:drift2 20s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(-60px,70px) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(80px,-60px) scale(1.1)}}
+
+  /* Pop des cellules du calendrier */
+  @keyframes cellPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+  .cal-cell{animation:cellPop .3s cubic-bezier(.2,.7,.3,1) both}
+
+  /* Éclat de particules quand on coche */
+  .burst{position:fixed;width:7px;height:7px;border-radius:99px;pointer-events:none;z-index:99;
+    animation:burstAnim .55s cubic-bezier(.1,.7,.4,1) forwards}
+  @keyframes burstAnim{to{transform:translate(var(--bx),var(--by)) scale(0);opacity:0}}
 
   /* ---------- Header ---------- */
   header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
@@ -143,6 +160,11 @@
 
   .empty{text-align:center;color:var(--muted);padding:36px 20px;border:1px dashed var(--line);border-radius:var(--radius);font-size:.9rem;line-height:1.7;animation:rise .5s both}
 
+  .today-banner{background:linear-gradient(135deg,rgba(77,163,255,.13),rgba(127,227,255,.05));
+    border:1px solid var(--accent);border-radius:var(--radius);padding:11px 15px;margin-bottom:12px;
+    font-size:.85rem;animation:rise .4s both}
+  .today-banner b{color:var(--cyan)}
+
   /* ---------- Onglet Calendrier ---------- */
   .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
   .cal-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.05rem;text-transform:capitalize}
@@ -222,8 +244,9 @@
     animation:fall var(--dur) cubic-bezier(.3,.4,.6,1) forwards}
   .status{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:8px 18px;
-    font-size:.82rem;color:var(--text);opacity:0;pointer-events:none;transition:opacity .3s;z-index:60;white-space:nowrap}
-  .status.show{opacity:1}
+    font-size:.82rem;color:var(--text);opacity:0;pointer-events:none;z-index:60;white-space:nowrap;
+    transform:translateX(-50%) translateY(10px);transition:opacity .3s, transform .3s cubic-bezier(.2,.7,.3,1)}
+  .status.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   section.card{margin-bottom:12px}
   @media (prefers-reduced-motion: reduce){
@@ -232,6 +255,8 @@
 </style>
 </head>
 <body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
 <div class="wrap">
 
   <header class="reveal">
@@ -255,6 +280,7 @@
       </div>
     </div>
     <div id="add-form-slot"></div>
+    <div id="today-banner"></div>
     <div class="goals" id="goals"></div>
   </div>
 
@@ -315,6 +341,12 @@
       <div class="prio-row ph"><span class="pl">🔥 Haute</span><div class="pb"><span id="pb-h"></span></div><span class="pn" id="pn-h">0</span></div>
       <div class="prio-row pm"><span class="pl">Moyenne</span><div class="pb"><span id="pb-m"></span></div><span class="pn" id="pn-m">0</span></div>
       <div class="prio-row pb2"><span class="pl">Basse</span><div class="pb"><span id="pb-b"></span></div><span class="pn" id="pn-b">0</span></div>
+    </section>
+
+    <section class="card sum-sec">
+      <h3>Rappels iPhone</h3>
+      <div class="day-empty" style="padding:0 0 10px">Ajoute tes objectifs datés au Calendrier de l'iPhone : tu recevras une notification la veille et le jour même à 9h.</div>
+      <button type="button" class="btn-sm primary" id="ics-all">🔔 Exporter les rappels (.ics)</button>
     </section>
 
     <section class="card sum-sec">
@@ -444,8 +476,74 @@ async function save(){
   if(!ok) toast('Sauvegarde impossible');
 }
 
+/* ---------- Rappels iPhone (.ics → Calendrier) ---------- */
+function icsEscape(s){
+  return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+}
+function icsStamp(){
+  return new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+}
+function icsForGoals(arr){
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cap//Objectifs//FR','CALSCALE:GREGORIAN'];
+  arr.forEach(g => {
+    const d = g.start.replace(/-/g,'');
+    L.push('BEGIN:VEVENT');
+    L.push('UID:cap-' + g.id + '@cap.local');
+    L.push('DTSTAMP:' + icsStamp());
+    L.push('DTSTART:' + d + 'T090000');
+    L.push('DTEND:' + d + 'T093000');
+    L.push('SUMMARY:' + icsEscape('🎯 ' + g.title));
+    if(g.end && g.end !== g.start) L.push('DESCRIPTION:' + icsEscape('Objectif Cap — du ' + fmtRange(g.start, g.end)));
+    else L.push('DESCRIPTION:' + icsEscape('Objectif Cap'));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + icsEscape(g.title),'TRIGGER:-PT0M','END:VALARM');
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + icsEscape(g.title),'TRIGGER:-P1D','END:VALARM');
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+function downloadICS(text, name){
+  const blob = new Blob([text], {type:'text/calendar;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+
 /* ---------- Utilitaires ---------- */
 const $ = id => document.getElementById(id);
+function tween(el, to){
+  const from = parseInt(el.textContent, 10) || 0;
+  if(REDUCED || from === to){ el.textContent = to; return; }
+  const t0 = performance.now(), dur = 550;
+  function step(t){
+    const k = Math.min(1, (t - t0)/dur);
+    el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1-k, 3)));
+    if(k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function burstAt(el){
+  if(REDUCED || !el) return;
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const colors = ['#4DA3FF','#7FE3FF','#5BE3A8','#FFFFFF'];
+  for(let i = 0; i < 8; i++){
+    const p = document.createElement('span');
+    p.className = 'burst';
+    p.style.left = cx + 'px';
+    p.style.top = cy + 'px';
+    p.style.background = colors[i % 4];
+    const a = Math.PI * 2 * i / 8 + Math.random() * 0.5;
+    const d = 24 + Math.random() * 16;
+    p.style.setProperty('--bx', Math.cos(a)*d + 'px');
+    p.style.setProperty('--by', Math.sin(a)*d + 'px');
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 600);
+  }
+}
 function toggleDone(g){
   g.done = !g.done;
   if(g.done){
@@ -565,6 +663,7 @@ function goalCard(g){
         '</div>' +
       '</div>' +
       '<div class="goal-actions">' +
+        (!g.done && g.start ? '<button class="icon-btn bell-btn" title="Rappel iPhone">🔔</button>' : '') +
         (!g.done ? '<button class="icon-btn step-btn" title="Ajouter une étape">＋</button>' : '') +
         (!g.done ? '<button class="icon-btn edit-btn" title="Modifier">✎</button>' : '') +
         '<button class="icon-btn danger del-btn" title="Supprimer">✕</button>' +
@@ -573,8 +672,11 @@ function goalCard(g){
 
   card.querySelector('.goal-title').textContent = g.title;
 
-  card.querySelector('.check').addEventListener('click', () => {
-    toggleDone(g); save(); render(); maybeCelebrate();
+  const mainCheck = card.querySelector('.check');
+  mainCheck.addEventListener('click', () => {
+    toggleDone(g);
+    if(g.done) burstAt(mainCheck);
+    save(); render(); maybeCelebrate();
   });
   card.querySelector('.del-btn').addEventListener('click', () => {
     card.classList.add('leaving');
@@ -587,6 +689,11 @@ function goalCard(g){
   if(editBtn) editBtn.addEventListener('click', () => { editingId = g.id; addingStepId = null; formOpen = false; render(); });
   const stepBtn = card.querySelector('.step-btn');
   if(stepBtn) stepBtn.addEventListener('click', () => { addingStepId = (addingStepId === g.id ? null : g.id); render(); });
+  const bellBtn = card.querySelector('.bell-btn');
+  if(bellBtn) bellBtn.addEventListener('click', () => {
+    downloadICS(icsForGoals([g]), 'rappel-cap.ics');
+    toast('Rappel créé — ouvre le fichier et ajoute-le au Calendrier');
+  });
 
   if(subs.length){
     const bar = document.createElement('div');
@@ -604,8 +711,10 @@ function goalCard(g){
         '<span class="' + (s.done?'striked':'') + '"></span>' +
         '<button class="icon-btn danger" title="Supprimer l\'étape">✕</button>';
       row.querySelector('span').textContent = s.title;
-      row.querySelector('.check').addEventListener('click', () => {
+      const subCheck = row.querySelector('.check');
+      subCheck.addEventListener('click', () => {
         s.done = !s.done;
+        if(s.done) burstAt(subCheck);
         if(subs.every(x => x.done)){ if(!g.done){ g.done = true; state.totalDone++; } }
         else if(g.done){ g.done = false; if(state.totalDone > 0) state.totalDone--; }
         save(); render(); maybeCelebrate();
@@ -649,6 +758,13 @@ function renderGoals(){
   const total = state.goals.length;
   const doneCt = state.goals.filter(g => g.done).length;
   $('goals-count').textContent = total ? 'Mes objectifs · ' + doneCt + '/' + total : 'Mes objectifs';
+
+  const tk = todayKey();
+  const todayCt = state.goals.filter(g => !g.done && g.start && g.start <= tk && tk <= (g.end || g.start)).length;
+  const banner = $('today-banner');
+  banner.innerHTML = todayCt
+    ? '<div class="today-banner">🔔 <b>' + todayCt + '</b> objectif' + (todayCt>1?'s':'') + ' prévu' + (todayCt>1?'s':'') + ' aujourd\'hui</div>'
+    : '';
 
   let goals = [...state.goals];
   if(hideDone) goals = goals.filter(g => !g.done);
@@ -732,6 +848,7 @@ function renderCalendar(){
     const items = goalsOnDay(key);
     cell.innerHTML = '<span>' + d + '</span>' +
       '<span class="dots">' + items.slice(0,3).map(g => '<i class="' + dotClass(g) + '"></i>').join('') + '</span>';
+    cell.style.animationDelay = REDUCED ? '0s' : (d * 0.008) + 's';
     cell.addEventListener('click', () => onCellTap(key));
     grid.appendChild(cell);
   }
@@ -770,8 +887,11 @@ function renderDayPanel(){
         '<span class="t' + (g.done?' striked':'') + '"></span>' +
         '<span class="chip p-' + g.prio + '">' + PRIO_LABEL[g.prio] + '</span>';
       row.querySelector('.t').textContent = g.title + (g.start !== (g.end||g.start) ? ' (' + fmtRange(g.start, g.end) + ')' : '');
-      row.querySelector('.check').addEventListener('click', () => {
-        toggleDone(g); save(); renderCalendar(); maybeCelebrate();
+      const dayCheck = row.querySelector('.check');
+      dayCheck.addEventListener('click', () => {
+        toggleDone(g);
+        if(g.done) burstAt(dayCheck);
+        save(); renderCalendar(); maybeCelebrate();
       });
       panel.appendChild(row);
     });
@@ -800,9 +920,14 @@ function renderSummary(){
   const done = goals.filter(g => g.done).length;
   const p = total ? Math.round(100 * done / total) : 0;
 
-  $('g-done').style.strokeDasharray = C;
-  $('g-done').style.strokeDashoffset = C * (1 - p/100);
-  $('sum-pct').textContent = p;
+  const gd = $('g-done');
+  gd.style.strokeDasharray = C;
+  gd.style.strokeDashoffset = C;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    gd.style.strokeDashoffset = C * (1 - p/100);
+  }));
+  $('sum-pct').textContent = '0';
+  tween($('sum-pct'), p);
 
   const tk = todayKey();
   const late = goals.filter(g => !g.done && g.start && (g.end || g.start) < tk).length;
@@ -810,10 +935,10 @@ function renderSummary(){
   const thisWeek = goals.filter(g => !g.done && g.start && g.start <= wb.end && wb.start <= (g.end || g.start)).length;
   const active = total - done;
 
-  $('st-active').textContent = active;
-  $('st-done').textContent = done;
-  $('st-week').textContent = thisWeek;
-  $('st-late').textContent = late;
+  tween($('st-active'), active);
+  tween($('st-done'), done);
+  tween($('st-week'), thisWeek);
+  tween($('st-late'), late);
 
   const v = $('sum-verdict');
   if(!total){ v.textContent = 'Aucun objectif'; }
@@ -850,9 +975,12 @@ function renderSummary(){
   const nM = act.filter(g => g.prio==='moyenne').length;
   const nB = act.filter(g => g.prio==='basse').length;
   const mx = Math.max(1, nH, nM, nB);
-  $('pb-h').style.width = (100*nH/mx) + '%'; $('pn-h').textContent = nH;
-  $('pb-m').style.width = (100*nM/mx) + '%'; $('pn-m').textContent = nM;
-  $('pb-b').style.width = (100*nB/mx) + '%'; $('pn-b').textContent = nB;
+  [['pb-h',nH],['pb-m',nM],['pb-b',nB]].forEach(([id,n]) => {
+    const bar = $(id);
+    bar.style.width = '0%';
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = (100*n/mx) + '%'; }));
+  });
+  tween($('pn-h'), nH); tween($('pn-m'), nM); tween($('pn-b'), nB);
 
   $('alltime').innerHTML = state.totalDone > 0
     ? '🏆 <b>' + state.totalDone + '</b> objectif' + (state.totalDone>1?'s':'') + ' accompli' + (state.totalDone>1?'s':'') + ' depuis le début'
@@ -905,11 +1033,23 @@ function setView(v){
   $('ui-goals').classList.toggle('hidden', v!=='goals');
   $('ui-cal').classList.toggle('hidden', v!=='cal');
   $('ui-sum').classList.toggle('hidden', v!=='sum');
+  const el = $('ui-' + v);
+  el.classList.remove('view-anim');
+  void el.offsetWidth;
+  el.classList.add('view-anim');
   render();
 }
 $('tab-goals').addEventListener('click', () => setView('goals'));
 $('tab-cal').addEventListener('click', () => setView('cal'));
 $('tab-sum').addEventListener('click', () => setView('sum'));
+
+$('ics-all').addEventListener('click', () => {
+  const tk = todayKey();
+  const arr = state.goals.filter(g => !g.done && g.start && (g.end || g.start) >= tk);
+  if(!arr.length){ toast('Aucun objectif daté à venir'); return; }
+  downloadICS(icsForGoals(arr), 'rappels-cap.ics');
+  toast(arr.length + ' rappel' + (arr.length>1?'s':'') + ' — ouvre le fichier puis « Ajouter au Calendrier »');
+});
 
 $('add-fab').addEventListener('click', () => { formOpen = !formOpen; editingId = null; renderAddForm(); });
 $('hide-toggle').addEventListener('click', () => {
